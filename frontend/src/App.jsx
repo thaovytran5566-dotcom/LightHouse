@@ -1,48 +1,60 @@
 import { useEffect, useState } from "react";
+import { initializeAuth } from "./services/auth.service";
 
 function App() {
-  const [message, setMessage] = useState("");
-  const [status, setStatus] = useState("loading");
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:3000/api/health")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("API request failed");
-        }
+    let active = true;
 
-        return response.json();
-      })
+    initializeAuth()
       .then((data) => {
-        setMessage(data.message);
-        setStatus("success");
+        if (active) {
+          setUser(data);
+        }
       })
-      .catch(() => {
-        setMessage("Không thể kết nối với Backend");
-        setStatus("error");
+      .catch((error) => {
+        if (active) {
+          setError(error.message);
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
       });
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  if (loading) {
+    return <h2>Đang tìm hòn đảo của bạn...</h2>;
+  }
+
+  if (error) {
+    return <h2>{error}</h2>;
+  }
 
   return (
     <div>
       <h1>🌱 Lighthouse</h1>
 
-      <p>Dự án Fullstack đầu tiên của tôi</p>
+      <h2>Chào mừng bạn trở về!</h2>
 
-      <h2>Trạng thái hệ thống</h2>
-
-      <p>Frontend: Hoạt động</p>
+      <p>Mã người dùng: {user.id}</p>
 
       <p>
-        Backend:{" "}
-        {status === "loading"
-          ? "Đang kết nối..."
-          : status === "success"
-            ? "Hoạt động"
-            : "Mất kết nối"}
+        Loại tài khoản:{" "}
+        {user.is_anonymous ? "Ẩn danh" : "Đã liên kết"}
       </p>
 
-      <p>{message}</p>
+      <p>🏝️ Hòn đảo của bạn đang chờ đợi.</p>
+
+      <p>🌳 Hành trình cảm xúc bắt đầu từ đây.</p>
     </div>
   );
 }
